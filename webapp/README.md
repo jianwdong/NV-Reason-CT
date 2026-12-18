@@ -62,7 +62,7 @@ conda create -n nvreasonct python=3.11
 conda run -n nvreasonct python -m pip install -r requirements.txt -r webapp/requirements.txt
 ```
 
-After that, double-click `webapp/start_mac.command` in Finder. It starts the
+After that, double-click `webapp/start_nv_reason_ct_reader.command` in Finder. It starts the
 server in a Terminal window, opens the page in your default browser when the
 server is ready, and stops the server when you close that window. To keep it
 handy, drag the file to the right-hand side of the Dock. To use a different
