@@ -16,6 +16,7 @@ import atexit
 import gzip
 import json
 import shutil
+import signal
 import sys
 import tempfile
 import threading
@@ -564,6 +565,20 @@ def mock_stream(prompt, region, thinking, stop):
 # --------------------------------------------------------------------------------------
 
 
+def exit_cleanly_on_signals():
+    """Closing the Terminal window ends the server with SIGHUP or SIGTERM. By default both kill Python
+    on the spot (uvicorn passes SIGTERM on once it has shut down), so the uploads would be left behind."""
+    signals = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
+
+    def stop(*_):
+        for s in signals:
+            signal.signal(s, signal.SIG_IGN)  # a second one must not interrupt the clean-up
+        sys.exit(0)
+
+    for s in signals:
+        signal.signal(s, stop)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--host", default="127.0.0.1", help="Use 0.0.0.0 only on a trusted network")
@@ -578,6 +593,7 @@ def main():
         print("WARNING: no GPU found; CPU inference of a 4.7B model with 13,824 image tokens is very slow.")
     upload_root = Path(tempfile.mkdtemp(prefix="nvreasonct_"))
     atexit.register(shutil.rmtree, upload_root, True)
+    exit_cleanly_on_signals()
     store = CaseStore(upload_root)
 
     threading.Thread(target=engine.load, daemon=True).start()
