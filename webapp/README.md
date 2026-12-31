@@ -140,7 +140,9 @@ that server.
    earlier messages the model saw. Switching region, loading another scan,
    **New conversation**, or reloading the page starts a new conversation.
 4. Turn off **Show reasoning** for short, direct answers. Use **Stop** to
-   cancel a long generation.
+   cancel a long generation. If an answer is cut off because it reached the
+   **Max tokens** limit, the note under it says so; choose a higher number and
+   ask again.
 5. Click **Export summary** to save the case as a single HTML file, named
    after the **Study name** in the Volume card. That name comes from the
    DICOM study description (or the file or folder name), and you can edit it.
@@ -181,6 +183,7 @@ the number of slices.
 - `convert.py` — DICOM, JPEG/PNG, and NIfTI conversion to a HU volume.
 - `static/index.html` — the page (plain HTML/CSS/JS, no build step).
 - `test_convert.py` — round-trip tests on a synthetic phantom: `python -m pytest webapp/test_convert.py`.
+- `test_generate.py` — checks that an answer cut off by the token limit says so.
 - `LICENSE` — MIT License for the reader (this folder). NVIDIA's model and code keep their OpenMDW license.
 
 ## API
@@ -196,7 +199,7 @@ The page uses a small JSON API, which you can also script against:
 | `GET` | `/api/cases/{id}/original` | Original scan's shape and voxel size (Z,Y,X) and the crop outline per region, as `[z0, z1, y0, y1, x0, x1]` in image coordinates |
 | `GET` | `/api/cases/{id}/original/{axial\|coronal\|sagittal}/{k}` | One original slice as gzip-compressed int16 HU, rows × columns in `X-Shape`, oriented as on screen |
 | `GET` | `/api/cases/{id}/download/{volume\|chest\|abdomen}` | Download the converted volume or a crop |
-| `POST` | `/api/generate` | `{"case_id", "region", "prompt", "history", "thinking", "max_new_tokens"}`; Server-Sent Events stream |
+| `POST` | `/api/generate` | `{"case_id", "region", "prompt", "history", "thinking", "max_new_tokens"}`; Server-Sent Events: `status`, `token`, `cut_short` (the answer reached `max_new_tokens`), `error`, `done` |
 | `DELETE` | `/api/cases/{id}` | Delete a case and its files |
 
 The server does not remember conversations: every `/api/generate` call must

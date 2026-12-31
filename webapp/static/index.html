@@ -375,6 +375,9 @@
       ["Liver lesion?", "Is there a focal liver lesion in this CT?"],
     ],
   };
+  const CUT_SHORT = {
+    limit: "Reached the Max tokens limit.",
+  };
   const ORIENT = { axial: ["A", "P", "R", "L"], coronal: ["S", "I", "R", "L"], sagittal: ["S", "I", "A", "P"] };
 
   const state = {
@@ -1124,7 +1127,7 @@
 
     const controller = new AbortController();
     state.controller = controller; updateSendState();
-    let text = "", failed = null, finished = null;
+    let text = "", cutShort = null, failed = null, finished = null;
     const history = state.history.slice();
 
     const paint = () => {
@@ -1162,7 +1165,8 @@
             text += ev.text;
             els.st.textContent = splitThinking(text, thinking).done ? "Answering…" : "Reasoning…";
             paint();
-          } else if (ev.type === "error") failed = ev.message;
+          } else if (ev.type === "cut_short") cutShort = ev.reason;
+          else if (ev.type === "error") failed = ev.message;
           else if (ev.type === "done") finished = ev;
         }
       }
@@ -1183,7 +1187,7 @@
     const context = history.length
       ? ` · used ${history.length} earlier message${history.length > 1 ? "s" : ""}`
       : " · first question in this conversation";
-    els.meta.innerHTML = `<span>${failed === "stopped" ? "Stopped" : failed ? "Failed" : "Done"} · ${secs}s${context}</span>`;
+    els.meta.innerHTML = `<span>${failed === "stopped" ? "Stopped" : failed ? "Failed" : "Done"} · ${secs}s${context}${CUT_SHORT[cutShort] ? ` · <b>${CUT_SHORT[cutShort]}</b>` : ""}</span>`;
     if (answer) {
       const copy = document.createElement("button");
       copy.className = "btn sm"; copy.type = "button"; copy.textContent = "Copy";

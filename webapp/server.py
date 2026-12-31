@@ -498,7 +498,7 @@ def model_stream(engine, crop_path, history, prompt, thinking, max_new_tokens, s
     # The cached crop is already resampled and cropped; anatomy_region=None keeps it as-is.
     inputs = processor(text=text, images3d=[str(crop_path)], anatomy_region=None, return_tensors="pt")
     streamer = TextIteratorStreamer(processor.tokenizer, skip_prompt=True, skip_special_tokens=True)
-    failure = []
+    failure, cut_short = [], []
 
     # The worker owns the GPU lock and releases it only once generate() has really
     # returned, so a cancelled request never overlaps with the next one.
@@ -511,7 +511,7 @@ def model_stream(engine, crop_path, history, prompt, thinking, max_new_tokens, s
     def run():
         try:
             with torch.inference_mode():
-                model.generate(
+                result = model.generate(
                     **inputs.to(engine.device),
                     streamer=streamer,
                     max_new_tokens=max_new_tokens,
@@ -519,6 +519,12 @@ def model_stream(engine, crop_path, history, prompt, thinking, max_new_tokens, s
                     use_cache=True,
                     stopping_criteria=StoppingCriteriaList([StopFlag(stop)]),
                 )
+            # Out of tokens before the model ended its answer itself
+            ends = model.generation_config.eos_token_id
+            ends = ends if isinstance(ends, (list, tuple)) else [ends]
+            used = result.shape[1] - inputs["input_ids"].shape[1]
+            if used >= max_new_tokens and int(result[0, -1]) not in ends and not stop.is_set():
+                cut_short.append("limit")
         except Exception as exc:
             failure.append(exc)
             streamer.end()
@@ -526,7 +532,8 @@ def model_stream(engine, crop_path, history, prompt, thinking, max_new_tokens, s
             engine.busy = False
             engine.gpu_lock.release()
 
-    threading.Thread(target=run, daemon=True).start()
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
     yield {
         "type": "status",
         "message": f"Encoding {int(inputs['input_ids'].shape[1]):,} tokens on {engine.device} "
@@ -537,8 +544,11 @@ def model_stream(engine, crop_path, history, prompt, thinking, max_new_tokens, s
     for chunk in streamer:
         if chunk:
             yield chunk
+    worker.join()  # the text ends just before generate() returns
     if failure:
         raise failure[0]
+    if cut_short:
+        yield {"type": "cut_short", "reason": cut_short[0]}
 
 
 def mock_stream(prompt, region, thinking, stop):
