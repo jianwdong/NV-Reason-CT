@@ -70,16 +70,16 @@ researcher can use without writing any code.
 
 ## Use it
 
-1. In the `webapp` folder, double-click **`start_nv_reason_ct_reader.command`**. A Terminal
-   window opens; leave it open while you work. Your browser then opens the
-   reader. The first time, the AI model downloads before the page says
+1. In the `webapp` folder, double-click **`start_nv_reason_ct.command`**. A
+   Terminal window opens; leave it open while you work. Your browser then opens
+   the reader. The first time, the AI model downloads before the page says
    **Ready**.
 2. Drop in a scan, choose **Chest** or **Abdomen**, and check the image.
 3. Click a suggested question or type your own.
 4. When you're done, close the Terminal window to stop the reader.
 
-If macOS won't open `start_nv_reason_ct_reader.command` because it comes from an unidentified
-developer, open **System Settings › Privacy & Security** and click
+If macOS won't open `start_nv_reason_ct.command` because it comes from an
+unidentified developer, open **System Settings › Privacy & Security** and click
 **Open Anyway**.
 
 ## Tips for good results

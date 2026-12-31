@@ -62,11 +62,11 @@ conda create -n nvreasonct python=3.11
 conda run -n nvreasonct python -m pip install -r requirements.txt -r webapp/requirements.txt
 ```
 
-After that, double-click `webapp/start_nv_reason_ct_reader.command` in Finder. It starts the
-server in a Terminal window, opens the page in your default browser when the
-server is ready, and stops the server when you close that window. To keep it
-handy, drag the file to the right-hand side of the Dock. To use a different
-Python, set `NVRCT_PYTHON`.
+After that, double-click `webapp/start_nv_reason_ct.command` in Finder. It
+starts the server in a Terminal window, opens the page in your default browser
+when the server is ready, and stops the server when you close that window. To
+keep it handy, drag the file to the right-hand side of the Dock. To use a
+different Python, set `NVRCT_PYTHON`.
 
 Run `server.py` as a script (as above), not from the repository root with
 `python -c` or `python -m`. Otherwise, the repository's `accelerate/` config
